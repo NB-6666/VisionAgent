@@ -1,0 +1,20 @@
+{
+  "python-envs.defaultEnvManager": "ms-python.python:conda",
+  "python-envs.defaultPackageManager": "ms-python.python:conda",
+  "python.defaultInterpreterPath": "D:\\Anaconda3\\envs\\vision_agent\\python.exe",
+  "terminal.integrated.profiles.windows": {
+    "VisionAgent PowerShell": {
+      "path": "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "args": [
+        "-NoLogo",
+        "-ExecutionPolicy",
+        "RemoteSigned"
+      ],
+      "env": {
+        "CONDA_AUTO_ACTIVATE": "true",
+        "CONDA_DEFAULT_ACTIVATION_ENV": "vision_agent"
+      }
+    }
+  },
+  "terminal.integrated.defaultProfile.windows": "VisionAgent PowerShell"
+}
