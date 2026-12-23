@@ -1,28 +1,114 @@
 import sqlite3
 from datetime import datetime
+from pathlib import Path
 
-conn = sqlite3.connect("vision_agent.db")
+DB_PATH = Path(__file__).with_name("vision_agent.db")
 
-cursor = conn.cursor()
+def get_connection():
+    conn = sqlite3.connect(DB_PATH)
+    return conn
 
-role = "user"
+def init_db():
+    conn = get_connection()
 
-content = "你好，我正在学习Agent开发"
+    try:
+        cursor = conn.cursor()
 
-current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS message (
+                id INTEGER PRIMARY KEY,
+                role TEXT NOT NULL,
+                content TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.commit()
 
-print("数据库连接成功")
+    finally:
+        conn.close()
 
-sql = """
-INSERT INTO message (role, content, created_at)
-VALUES (?, ?, ?)
-"""
-cursor.execute("SELECT * FROM message ORDER BY id")
+def save_message(role, content):
+    conn=get_connection()
 
-rows = cursor.fetchall()
 
-print(rows)
+    try:
+        cursor = conn.cursor()
 
-conn.commit()
+        current_time= datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-conn.close()
+        sql="""
+                    INSERT INTO message (role, content, created_at)
+                    VALUES (?, ?, ?)
+                """
+        data = (role,content, current_time)
+
+        cursor.execute(sql,data)
+        conn.commit()
+
+    finally:
+        conn.close()
+
+
+def load_messages():
+
+    conn = get_connection()
+
+    try:
+        cursor = conn.cursor()
+
+        # 1. 执行查询
+        cursor.execute("""
+            SELECT role, content
+            FROM message
+            ORDER BY id ASC
+        """)
+
+        # 2. 获取查询结果
+        rows = cursor.fetchall()
+
+        # 3. 创建空列表
+        messages = []
+
+        # 4. 将元组转换为字典
+        for row in rows:
+            messages.append({
+                "role":row[0],
+                "content": row[1]
+                })
+
+        # 5. 返回消息列表
+        return messages
+
+    finally:
+        conn.close()
+
+def get_message_count():
+
+    conn = get_connection()
+
+    try:
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT COUNT(*) FROM message")
+
+
+        # 3. 获取查询结果
+        result = cursor.fetchone()
+
+        # 4. 返回整数类型的消息数量
+        return result
+
+    finally:
+        conn.close()
+
+
+
+if __name__ == "__main__":
+
+    init_db()
+
+    count = get_message_count()
+
+    print("数据库中的消息总数：", count)
+
+    print("返回值的数据类型：", type(count))

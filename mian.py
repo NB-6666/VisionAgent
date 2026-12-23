@@ -1,7 +1,11 @@
 import os
+import json
 from dotenv import load_dotenv
-
 from openai import OpenAI
+
+from database import init_db, save_message, load_messages,get_message_count
+
+init_db()
 
 load_dotenv()
 
@@ -14,10 +18,30 @@ client = OpenAI(
     base_url=base_url
 )
 
+
 messages = [
     {
         "role": "system",
         "content": "你是一名精通机器视觉和深度学习的老师，请用通俗易懂的语言回答问题。"
+    }
+]
+
+history = load_messages()
+
+messages.extend(history)
+
+tools = [
+    {
+        "type": "function",
+        "function": {
+            "name": "get_message_count",
+            "description": "查询SQLite数据库中已经保存的聊天消息总数量，包括用户消息和AI回复。当用户询问数据库中有多少条聊天记录时使用。",
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+            }
+        }
     }
 ]
 
@@ -37,22 +61,55 @@ while True:
         })
 
         response = client.chat.completions.create(
-        model=model,
-        messages=messages,
-        stream=False
+            model=model,
+            messages=messages,
+            tools=tools,
+            tool_choice="auto",
+            stream=False,
+            extra_body={"thinking": {"type": "disabled"}}
         )
+        message = response.choices[0].message
 
-        answer = response.choices[0].message.content
-        print(answer)
-        messages.append({
-        "role":"assistant",
-        "content":answer
-        })
-        print("-" * 40)
 
-        print("当前消息数量：", len(messages))
-        print("输入Token：", response.usage.prompt_tokens)
-        print("输出Token：", response.usage.completion_tokens)
-        print("总Token：", response.usage.total_tokens)
+        if message.tool_calls:
 
-        print("-" * 40)
+            print("检测到模型请求调用工具")
+
+            tool_messages = messages.copy()
+
+            tool_messages.append(message)
+
+            for tool_call in message.tool_calls:
+                
+                tool_name = tool_call.function.name
+
+                tool_args = json.loads(tool_call.function.arguments)
+
+
+
+
+        else:
+            answer = message.content
+            print("AI：", answer)
+
+            messages.append({
+                "role": "assistant",
+                "content": answer
+            })
+
+            save_message("user", user_input)
+            save_message("assistant", answer)
+
+        # answer = response.choices[0].message.content
+        # print(answer)
+        # messages.append({
+        # "role":"assistant",
+        # "content":answer
+        # })
+        # save_message("user", user_input)
+        # save_message("assistant", answer)
+        # print(f"成功加载 {len(history)} 条历史消息")
+
+
+
+
