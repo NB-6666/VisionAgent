@@ -80,25 +80,50 @@ while True:
             tool_messages.append(message)
 
             for tool_call in message.tool_calls:
-                
+
                 tool_name = tool_call.function.name
 
                 tool_args = json.loads(tool_call.function.arguments)
 
+                print("工具名称：", tool_name)
+                print("工具参数：", tool_args)
 
+                if tool_name == "get_message_count" and tool_args == {}:
 
+                    result = get_message_count()
+
+                    print("工具执行结果：", result)
+
+                else:
+                    result = "工具不存在或参数不正确"
+
+                tool_messages.append({
+                    "role": "tool",
+                    "tool_call_id": tool_call.id,
+                    "content": str(result)
+                })
+            second_response = client.chat.completions.create(
+                model=model,
+                messages=tool_messages,
+                tools=tools,
+                tool_choice="none",
+                stream=False,
+                extra_body={"thinking": {"type": "disabled"}}
+            )
+
+            answer = second_response.choices[0].message.content
 
         else:
             answer = message.content
-            print("AI：", answer)
+    print("AI：", answer)
 
-            messages.append({
-                "role": "assistant",
-                "content": answer
-            })
+    messages.append({
+        "role": "assistant",
+        "content": answer
+    })
 
-            save_message("user", user_input)
-            save_message("assistant", answer)
+    save_message("user", user_input)
+    save_message("assistant", answer)
 
         # answer = response.choices[0].message.content
         # print(answer)
