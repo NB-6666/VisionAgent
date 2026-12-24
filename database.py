@@ -135,6 +135,32 @@ def search_messages(keyword, limit=5):
 
         conn.close()
 
+
+def save_turn(user_input, answer):
+    """保存一轮完整的用户与AI对话。"""
+
+    conn = get_connection()
+
+    try:
+        # 获取当前时间
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        # SQL插入语句
+        sql = """
+            INSERT INTO message (role, content, created_at)
+            VALUES (?, ?, ?)
+        """
+
+        # 在同一个数据库事务中保存两条消息
+        with conn:
+            conn.executemany(sql, [
+                ("user", user_input, now),
+                ("assistant", answer, now)
+            ])
+
+    finally:
+        conn.close()
+
 if __name__ == "__main__":
 
     init_db()
