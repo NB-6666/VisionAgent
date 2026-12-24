@@ -101,14 +101,43 @@ def get_message_count():
     finally:
         conn.close()
 
+def search_messages(keyword, limit=5):
+    if not isinstance(keyword, str) or not keyword.strip():
+        raise ValueError("关键词必须是非空字符串")
+    conn= get_connection()
+    try:
+        cursor = conn.cursor()
+        sql = """
+        SELECT role, content
+        FROM message
+        WHERE content LIKE ?
+        ORDER BY id DESC
+        LIMIT ?
+        """
+        data = (f"%{keyword}%",)
+         # 执行SQL
+        cursor.execute(sql,data)
+        rows = cursor.fetchall()
+        results = []
+        for row in rows:
+            results.append({
+                "role": row[0],
+                "content": row[1]
+            })
 
+        return results
+
+
+    finally:
+
+        conn.close()
 
 if __name__ == "__main__":
 
     init_db()
 
     count = get_message_count()
+    results = search_messages("机器")
 
-    print("数据库中的消息总数：", count)
-
-    print("返回值的数据类型：", type(count))
+    for item in results:
+        print(item)
