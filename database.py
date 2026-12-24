@@ -93,7 +93,7 @@ def get_message_count():
 
 
         # 3. 获取查询结果
-        result = cursor.fetchone()
+        result = cursor.fetchone()[0]
 
         # 4. 返回整数类型的消息数量
         return result
@@ -104,7 +104,10 @@ def get_message_count():
 def search_messages(keyword, limit=5):
     if not isinstance(keyword, str) or not keyword.strip():
         raise ValueError("关键词必须是非空字符串")
-    conn= get_connection()
+    if type(limit) is not int or not 1 <= limit <= 50:
+        raise ValueError("查询数量必须是 1 到 50 之间的整数")
+
+    conn = get_connection()
     try:
         cursor = conn.cursor()
         sql = """
@@ -114,9 +117,9 @@ def search_messages(keyword, limit=5):
         ORDER BY id DESC
         LIMIT ?
         """
-        data = (f"%{keyword}%",)
-         # 执行SQL
-        cursor.execute(sql,data)
+        # 两个问号依次对应搜索模式和最大返回条数。
+        data = (f"%{keyword.strip()}%", limit)
+        cursor.execute(sql, data)
         rows = cursor.fetchall()
         results = []
         for row in rows:
